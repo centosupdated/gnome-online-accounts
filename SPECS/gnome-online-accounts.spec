@@ -1,6 +1,6 @@
 Name:		gnome-online-accounts
 Version:	3.8.5
-Release:	2%{?dist}
+Release:	8%{?dist}
 Summary:	Provide online accounts information
 
 Group:		System Environment/Libraries
@@ -24,6 +24,9 @@ BuildRequires:	libxml2-devel
 
 Requires:	realmd
 Patch0: fix-kerberos-crash.patch
+Patch1: translations.patch
+Patch2: google-drop-password-based.patch
+Patch3: facebook-updates-and-fixes.patch
 
 %description
 gnome-online-accounts provides interfaces so applications and
@@ -43,6 +46,9 @@ files for developing applications that use gnome-online-accounts.
 %prep
 %setup -q
 %patch0 -p1 -b .fix-kerberos-crash
+%patch1 -p2 -b .translations
+%patch2 -p1 -b .google-drop-password-based
+%patch3 -p1 -b .facebook-updates-and-fixes
 
 %build
 %configure \
@@ -55,7 +61,7 @@ files for developing applications that use gnome-online-accounts.
   --enable-kerberos \
   --enable-owncloud \
   --enable-windows-live
-make %{?_smp_mflags}
+make %{?_smp_mflags} V=1
 
 %install
 make install DESTDIR=$RPM_BUILD_ROOT
@@ -103,15 +109,39 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_libdir}/goa-1.0/include
 
 %changelog
+* Mon Mar 31 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-8
+- Popup is too small to display Facebook authorization
+  Resolves: #1081520
+
+* Fri Feb 28 2014 Matthias Clasen <mclasen@redhat.com> - 3.8.5-7
+- Turn off silent builds and make them verbose
+Resolves: #1070809
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 3.8.5-6
+- Mass rebuild 2014-01-24
+
+* Tue Jan 07 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-5
+- Don't offer a PasswordBased interface for Google
+- Resolves: #1049337
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.8.5-4
+- Mass rebuild 2013-12-27
+
+* Wed Dec 11 2013 Matthias Clasen <mclasen@redhat.com> 3.8.5-3
+- Update translations
+- Resolves: #1030343
+
 * Wed Nov 06 2013 Ray Strode <rstrode@redhat.com> 3.8.5-2
 - Fix kerberos crash when user manually erases stored credentials with seahorse
   Resolves: #1027413
 
 * Wed Nov 06 2013 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-1
 - Update to 3.8.5
+- Resolves: #1023117, #1027258
 
 * Fri Nov 01 2013 Debarshi Ray <rishi@fedoraproject.org> - 3.8.4.1-2
-- Support libkrb5's new kernel keyring based credentials cache (Red Hat #991184)
+- Support libkrb5's new kernel keyring based credentials cache
+- Resolves: #991184
 
 * Tue Oct 08 2013 Debarshi Ray <rishi@fedoraproject.org> - 3.8.4.1-1
 - Update to 3.8.4.1
