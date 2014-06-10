@@ -1,6 +1,6 @@
 Name:		gnome-online-accounts
 Version:	3.8.5
-Release:	8%{?dist}
+Release:	9%{?dist}.1
 Summary:	Provide online accounts information
 
 Group:		System Environment/Libraries
@@ -23,7 +23,7 @@ BuildRequires:	rest-devel
 BuildRequires:	libxml2-devel
 
 Requires:	realmd
-Patch0: fix-kerberos-crash.patch
+Patch0: kerberos-fixes.patch
 Patch1: translations.patch
 Patch2: google-drop-password-based.patch
 Patch3: facebook-updates-and-fixes.patch
@@ -45,7 +45,7 @@ files for developing applications that use gnome-online-accounts.
 
 %prep
 %setup -q
-%patch0 -p1 -b .fix-kerberos-crash
+%patch0 -p1 -b .kerberos-fixes
 %patch1 -p2 -b .translations
 %patch2 -p1 -b .google-drop-password-based
 %patch3 -p1 -b .facebook-updates-and-fixes
@@ -109,6 +109,14 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_libdir}/goa-1.0/include
 
 %changelog
+* Fri May 23 2014 Ray Strode <rstrode@redhat.com> 3.8.5-9.1
+- Bump for dist tag confusion
+  Related: #1096399
+
+* Fri May 09 2014 Ray Strode <rstrode@redhat.com> 3.8.5-8.1
+- Fix various resource leaks in the kerberos code
+  Resolves: #1096399
+
 * Mon Mar 31 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-8
 - Popup is too small to display Facebook authorization
   Resolves: #1081520
