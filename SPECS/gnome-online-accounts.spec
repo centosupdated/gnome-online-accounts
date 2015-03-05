@@ -1,6 +1,6 @@
 Name:		gnome-online-accounts
 Version:	3.8.5
-Release:	9%{?dist}.1
+Release:	14%{?dist}
 Summary:	Provide online accounts information
 
 Group:		System Environment/Libraries
@@ -8,13 +8,17 @@ License:	LGPLv2+
 URL:		https://live.gnome.org/GnomeOnlineAccounts
 Source0:	http://download.gnome.org/sources/gnome-online-accounts/3.8/%{name}-%{version}.tar.xz
 
+BuildRequires:	autoconf
+BuildRequires:	automake
 BuildRequires:	gcr-devel
 BuildRequires:	glib2-devel >= 2.35
+BuildRequires:	gnome-common
 BuildRequires:	gtk3-devel >= 3.5.1
 BuildRequires:	gobject-introspection-devel
 BuildRequires:	gtk-doc
 BuildRequires:	intltool
 BuildRequires:	krb5-devel
+BuildRequires:	libtool
 BuildRequires:	webkitgtk3-devel
 BuildRequires:	json-glib-devel
 BuildRequires:	libsecret-devel >= 0.7
@@ -27,6 +31,9 @@ Patch0: kerberos-fixes.patch
 Patch1: translations.patch
 Patch2: google-drop-password-based.patch
 Patch3: facebook-updates-and-fixes.patch
+Patch4: whitelist-for-providers.patch
+Patch5: add-smartcard-support.patch
+Patch6: leak-crash-fixes.patch
 
 %description
 gnome-online-accounts provides interfaces so applications and
@@ -49,8 +56,12 @@ files for developing applications that use gnome-online-accounts.
 %patch1 -p2 -b .translations
 %patch2 -p1 -b .google-drop-password-based
 %patch3 -p1 -b .facebook-updates-and-fixes
+%patch4 -p1 -b .whitelist-for-providers
+%patch5 -p1 -b .add-smartcard-support
+%patch6 -p1 -b .leak-crash-fixes
 
 %build
+autoreconf -fiv
 %configure \
   --disable-static \
   --enable-gtk-doc \
@@ -76,11 +87,13 @@ touch --no-create %{_datadir}/icons/hicolor &>/dev/null || :
 %postun
 /sbin/ldconfig
 if [ $1 -eq 0 ] ; then
+  /usr/bin/glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
   touch --no-create %{_datadir}/icons/hicolor &>/dev/null
   gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 fi
 
 %posttrans
+/usr/bin/glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 
 %files -f %{name}.lang
@@ -90,10 +103,13 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_libdir}/libgoa-1.0.so.0.0.0
 %{_libdir}/libgoa-backend-1.0.so.0
 %{_libdir}/libgoa-backend-1.0.so.0.0.0
-%{_prefix}/libexec/goa-daemon
+%{_libexecdir}/goa-daemon
+%{_libexecdir}/goa-identity-service
 %{_datadir}/dbus-1/services/org.gnome.OnlineAccounts.service
+%{_datadir}/dbus-1/services/org.gnome.Identity.service
 %{_datadir}/icons/hicolor/*/apps/goa-*.png
 %{_datadir}/man/man8/goa-daemon.8.gz
+%{_datadir}/glib-2.0/schemas/org.gnome.online-accounts.gschema.xml
 %{_datadir}/%{name}/goawebview.css
 
 %files devel
@@ -109,17 +125,33 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_libdir}/goa-1.0/include
 
 %changelog
-* Fri May 23 2014 Ray Strode <rstrode@redhat.com> 3.8.5-9.1
-- Bump for dist tag confusion
-  Related: #1096399
+* Fri Oct 31 2014 Ray Strode <rstrode@redhat.com> 3.8.5-14
+- Fix provider object leak, sporadic crash, and a few other
+  leaks I found along the way.
+Related: #1099115
 
-* Fri May 09 2014 Ray Strode <rstrode@redhat.com> 3.8.5-8.1
+* Wed Oct 22 2014 Ray Strode <rstrode@redhat.com> 3.8.5-13
+- Fix free() on uninitialized variable introduced in previous commit
+Related: #864917
+
+* Tue Oct 21 2014 Ray Strode <rstrode@redhat.com> - 3.8.5-12
+- Add initial smartcard support
+Resolves: #864917
+
+* Mon Aug 04 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-11
+- Offer a way for admins to selectively disable providers
+Resolves: #1080539
+
+* Fri May 23 2014 Ray Strode <rstrode@redhat.com> 3.8.5-10
+- bump because of dist confusion
+
+* Fri May 09 2014 Ray Strode <rstrode@redhat.com> 3.8.5-9
 - Fix various resource leaks in the kerberos code
-  Resolves: #1096399
+Resolves: #1029316
 
 * Mon Mar 31 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-8
 - Popup is too small to display Facebook authorization
-  Resolves: #1081520
+Resolves: #1081520
 
 * Fri Feb 28 2014 Matthias Clasen <mclasen@redhat.com> - 3.8.5-7
 - Turn off silent builds and make them verbose
@@ -130,26 +162,26 @@ Resolves: #1070809
 
 * Tue Jan 07 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-5
 - Don't offer a PasswordBased interface for Google
-- Resolves: #1049337
+Resolves: #1049337
 
 * Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.8.5-4
 - Mass rebuild 2013-12-27
 
 * Wed Dec 11 2013 Matthias Clasen <mclasen@redhat.com> 3.8.5-3
 - Update translations
-- Resolves: #1030343
+Resolves: #1030343
 
 * Wed Nov 06 2013 Ray Strode <rstrode@redhat.com> 3.8.5-2
 - Fix kerberos crash when user manually erases stored credentials with seahorse
-  Resolves: #1027413
+Resolves: #1027413
 
 * Wed Nov 06 2013 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-1
 - Update to 3.8.5
-- Resolves: #1023117, #1027258
+Resolves: #1023117, #1027258
 
 * Fri Nov 01 2013 Debarshi Ray <rishi@fedoraproject.org> - 3.8.4.1-2
 - Support libkrb5's new kernel keyring based credentials cache
-- Resolves: #991184
+Resolves: #991184
 
 * Tue Oct 08 2013 Debarshi Ray <rishi@fedoraproject.org> - 3.8.4.1-1
 - Update to 3.8.4.1
