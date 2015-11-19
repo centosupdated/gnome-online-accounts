@@ -1,84 +1,90 @@
 Name:		gnome-online-accounts
-Version:	3.8.5
-Release:	14%{?dist}
-Summary:	Provide online accounts information
+Version:	3.14.4
+Release:	3%{?dist}
+Summary:	Single sign-on framework for GNOME
 
 Group:		System Environment/Libraries
 License:	LGPLv2+
 URL:		https://live.gnome.org/GnomeOnlineAccounts
-Source0:	http://download.gnome.org/sources/gnome-online-accounts/3.8/%{name}-%{version}.tar.xz
+Source0:	http://download.gnome.org/sources/gnome-online-accounts/3.14/%{name}-%{version}.tar.xz
+
+Patch0:		translations.patch
+Patch1:		0001-daemon-Don-t-leak-the-GoaProvider.patch
+Patch2:		kerberos-smartcard.patch
+Patch3:		kerberos-separate-process.patch
+Patch4:		ensure-credentials-startup-and-network-change.patch
+Patch5:		kerberos-fix-renewal.patch
 
 BuildRequires:	autoconf
 BuildRequires:	automake
 BuildRequires:	gcr-devel
 BuildRequires:	glib2-devel >= 2.35
-BuildRequires:	gnome-common
 BuildRequires:	gtk3-devel >= 3.5.1
+BuildRequires:	gnome-common
 BuildRequires:	gobject-introspection-devel
 BuildRequires:	gtk-doc
 BuildRequires:	intltool
 BuildRequires:	krb5-devel
 BuildRequires:	libtool
+BuildRequires:	pkgconfig
 BuildRequires:	webkitgtk3-devel
 BuildRequires:	json-glib-devel
 BuildRequires:	libsecret-devel >= 0.7
 BuildRequires:	libsoup-devel >= 2.41
 BuildRequires:	rest-devel
+BuildRequires:	telepathy-glib-devel
 BuildRequires:	libxml2-devel
 
 Requires:	realmd
-Patch0: kerberos-fixes.patch
-Patch1: translations.patch
-Patch2: google-drop-password-based.patch
-Patch3: facebook-updates-and-fixes.patch
-Patch4: whitelist-for-providers.patch
-Patch5: add-smartcard-support.patch
-Patch6: leak-crash-fixes.patch
 
 %description
-gnome-online-accounts provides interfaces so applications and
-libraries in GNOME can access the user's online accounts.
+GNOME Online Accounts provides interfaces so that applications and libraries
+in GNOME can access the user's online accounts. It has providers for Google,
+ownCloud, Facebook, Flickr, Windows Live, Pocket, Microsoft Exchange,
+IMAP/SMTP, Jabber, SIP and Kerberos.
 
 %package devel
 Summary:	Development files for %{name}
 Group:		Development/Libraries
-Requires:	%{name} = %{version}-%{release}
-Requires:	pkgconfig
+Requires:	%{name}%{?_isa} = %{version}-%{release}
 Requires:	gobject-introspection-devel
 
 %description devel
-The gnome-online-accounts-devel package contains libraries and header
-files for developing applications that use gnome-online-accounts.
+The %{name}-devel package contains libraries and header files for
+developing applications that use %{name}.
 
 %prep
 %setup -q
-%patch0 -p1 -b .kerberos-fixes
-%patch1 -p2 -b .translations
-%patch2 -p1 -b .google-drop-password-based
-%patch3 -p1 -b .facebook-updates-and-fixes
-%patch4 -p1 -b .whitelist-for-providers
-%patch5 -p1 -b .add-smartcard-support
-%patch6 -p1 -b .leak-crash-fixes
+%patch0 -p1 -b .translations
+%patch1 -p1 -b .provider-leak
+%patch2 -p1 -b .kerberos-smartcard
+%patch3 -p1 -b .kerberos-separate-process
+%patch4 -p1 -b .ensure-credentials
+%patch5 -p1 -b .kerberos-fix-renewal
 
 %build
-autoreconf -fiv
+autoreconf --force --install
 %configure \
   --disable-static \
   --enable-gtk-doc \
   --enable-exchange \
-  --enable-facebook \
+  --disable-facebook \
+  --enable-flickr \
   --enable-google \
   --enable-imap-smtp \
   --enable-kerberos \
   --enable-owncloud \
+  --enable-pocket \
+  --enable-telepathy \
   --enable-windows-live
-make %{?_smp_mflags} V=1
+make %{?_smp_mflags}
 
 %install
 make install DESTDIR=$RPM_BUILD_ROOT
 rm -f $RPM_BUILD_ROOT/%{_libdir}/*.la $RPM_BUILD_ROOT/%{_libdir}/control-center-1/panels/*.la
 
 %find_lang %{name}
+%find_lang %{name}-tpaw
 
 %post
 /sbin/ldconfig
@@ -87,7 +93,7 @@ touch --no-create %{_datadir}/icons/hicolor &>/dev/null || :
 %postun
 /sbin/ldconfig
 if [ $1 -eq 0 ] ; then
-  /usr/bin/glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
+    /usr/bin/glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
   touch --no-create %{_datadir}/icons/hicolor &>/dev/null
   gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 fi
@@ -96,21 +102,26 @@ fi
 /usr/bin/glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 
-%files -f %{name}.lang
+%files -f %{name}.lang -f %{name}-tpaw.lang
 %doc NEWS COPYING
 %{_libdir}/girepository-1.0/Goa-1.0.typelib
 %{_libdir}/libgoa-1.0.so.0
 %{_libdir}/libgoa-1.0.so.0.0.0
-%{_libdir}/libgoa-backend-1.0.so.0
-%{_libdir}/libgoa-backend-1.0.so.0.0.0
-%{_libexecdir}/goa-daemon
-%{_libexecdir}/goa-identity-service
+%{_libdir}/libgoa-backend-1.0.so.1
+%{_libdir}/libgoa-backend-1.0.so.1.0.0
+%{_prefix}/libexec/goa-daemon
+%{_prefix}/libexec/goa-identity-service
 %{_datadir}/dbus-1/services/org.gnome.OnlineAccounts.service
 %{_datadir}/dbus-1/services/org.gnome.Identity.service
 %{_datadir}/icons/hicolor/*/apps/goa-*.png
+%{_datadir}/icons/hicolor/*/apps/im-*.png
+%{_datadir}/icons/hicolor/*/apps/im-*.svg
 %{_datadir}/man/man8/goa-daemon.8.gz
 %{_datadir}/glib-2.0/schemas/org.gnome.online-accounts.gschema.xml
+
+%dir %{_datadir}/%{name}
 %{_datadir}/%{name}/goawebview.css
+%{_datadir}/%{name}/irc-networks.xml
 
 %files devel
 %{_includedir}/goa-1.0/
@@ -125,29 +136,31 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_libdir}/goa-1.0/include
 
 %changelog
-* Fri Oct 31 2014 Ray Strode <rstrode@redhat.com> 3.8.5-14
-- Fix provider object leak, sporadic crash, and a few other
-  leaks I found along the way.
-Related: #1099115
+* Tue Sep 22 2015 Ray Strode <rstrode@redhat.com> 3.14.4-3
+- Fix kerberos renewal for KDCs that support it
+Resolves: #1189888
 
-* Wed Oct 22 2014 Ray Strode <rstrode@redhat.com> 3.8.5-13
-- Fix free() on uninitialized variable introduced in previous commit
-Related: #864917
+* Mon Jun 08 2015 Debarshi Ray <rishi@fedoraproject.org> - 3.14.4-2
+- Use newer WebKit
+- Refresh the credentials during startup and network changes
+Resolves: #1174600, #1189888
 
-* Tue Oct 21 2014 Ray Strode <rstrode@redhat.com> - 3.8.5-12
-- Add initial smartcard support
-Resolves: #864917
+* Tue May 05 2015 Debarshi Ray <rishi@fedoraproject.org> - 3.14.4-1
+- Update to 3.14.4
+- Disable Facebook
+Resolves: #1174600
 
-* Mon Aug 04 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-11
-- Offer a way for admins to selectively disable providers
-Resolves: #1080539
+* Mon Mar 23 2015 Richard Hughes <rhughes@redhat.com> - 3.14.3-1
+- Update to 3.14.3
+Resolves: #1174600
 
-* Fri May 23 2014 Ray Strode <rstrode@redhat.com> 3.8.5-10
-- bump because of dist confusion
+* Fri May 23 2014 Ray Strode <rstrode@redhat.com> 3.8.5-9.1
+- Bump for dist tag confusion
+Related: #1096399
 
-* Fri May 09 2014 Ray Strode <rstrode@redhat.com> 3.8.5-9
+* Fri May 09 2014 Ray Strode <rstrode@redhat.com> 3.8.5-8.1
 - Fix various resource leaks in the kerberos code
-Resolves: #1029316
+Resolves: #1096399
 
 * Mon Mar 31 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.5-8
 - Popup is too small to display Facebook authorization
