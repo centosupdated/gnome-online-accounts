@@ -6,7 +6,7 @@
 
 Name:		gnome-online-accounts
 Version:	3.28.2
-Release:	1%{?dist}
+Release:	2%{?dist}
 Summary:	Single sign-on framework for GNOME
 
 License:	LGPLv2+
@@ -140,6 +140,10 @@ find $RPM_BUILD_ROOT -name '*.la' -delete
 %{_datadir}/vala/
 
 %changelog
+* Mon Feb 01 2021 Tomas Popela <tpopela@redhat.com> - 3.28.2-2
+- Rebuild to fix multilib issues
+  Resolves: #1765627
+
 * Tue Nov 05 2019 Debarshi Ray <rishi@fedoraproject.org> - 3.28.2-1
 - Update to 3.28.2
 Resolves: #1674535
