@@ -6,12 +6,14 @@
 
 Name:		gnome-online-accounts
 Version:	3.28.2
-Release:	3%{?dist}
+Release:	4%{?dist}
 Summary:	Single sign-on framework for GNOME
 
 License:	LGPLv2+
 URL:		https://wiki.gnome.org/Projects/GnomeOnlineAccounts
 Source0:	https://download.gnome.org/sources/gnome-online-accounts/3.28/%{name}-%{version}.tar.xz
+
+Patch01:	0001-mute-debug-prints.patch
 
 BuildRequires:	pkgconfig(gcr-3)
 BuildRequires:	pkgconfig(gio-2.0) >= %{glib2_version}
@@ -54,6 +56,7 @@ developing applications that use %{name}.
 
 %prep
 %setup -q
+%patch01 -p1 -b .mute-debug-prints
 
 %build
 %configure \
@@ -134,6 +137,9 @@ find $RPM_BUILD_ROOT -name '*.la' -delete
 %{_datadir}/vala/
 
 %changelog
+* Fri Sep 02 2022 Milan Crha <mcrha@redhat.com> - 3.28.2-4
+- Resolves: #2068010 (Turn runtime warnings around libsecret into debug prints)
+
 * Sat Apr 24 2021 Debarshi Ray <rishi@fedoraproject.org> - 3.28.2-3
 - Disable the Facebook and Foursquare providers
 Resolves: #1951086, #1952136
